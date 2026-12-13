@@ -134,6 +134,8 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
 .step-dot.active{background:#185FA5;width:20px;border-radius:3px}
 .step-dot.done{background:#378ADD}
 .field{margin-bottom:1rem}
+.hint{font-size:11px;color:#888;margin-top:6px}
+.check-label{display:flex !important;align-items:center;gap:8px;font-size:13px !important;color:#333 !important}
 .field label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:6px;letter-spacing:0.3px}
 .field input,.field select{width:100%;padding:10px 13px;font-size:14px;font-family:'DM Sans',sans-serif;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;outline:none;appearance:none;-webkit-appearance:none}
 .field input:focus,.field select:focus{border-color:#378ADD;box-shadow:0 0 0 3px #E6F1FB}
@@ -266,6 +268,27 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
       <label>Specific masechta or topic (optional)</label>
       <input type="text" id="f-topic" placeholder="e.g. Bava Metzia, Hilchos Shabbos" />
     </div>
+    <div class="field" style="margin-top:1rem">
+      <label>Your level in this subject</label>
+      <div class="pill-group" id="level-group">
+        <div class="pill" onclick="selectOne('level-group',this)">Beginner</div>
+        <div class="pill" onclick="selectOne('level-group',this)">Can follow with some help</div>
+        <div class="pill" onclick="selectOne('level-group',this)">Can prepare on my own</div>
+        <div class="pill" onclick="selectOne('level-group',this)">Advanced</div>
+      </div>
+      <p class="err-msg" id="err-level">Please pick your level.</p>
+    </div>
+    <div class="field" style="margin-top:1rem">
+      <label>Languages you're comfortable learning in</label>
+      <div class="pill-group" id="lang-group">
+        <div class="pill selected" onclick="togglePill(this)">English</div>
+        <div class="pill" onclick="togglePill(this)">Hebrew</div>
+        <div class="pill" onclick="togglePill(this)">Yiddish</div>
+      </div>
+    </div>
+    <div class="field" style="margin-top:1rem">
+      <label class="check-label"><input type="checkbox" id="f-open-subject" /> I'm open to a different subject if the fit is better</label>
+    </div>
     <div class="btn-row">
       <button class="btn-back" onclick="goBack(1)">Back</button>
       <button class="btn-next" onclick="goNext(1)">Continue</button>
@@ -282,6 +305,7 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
         <div class="pill" onclick="togglePill(this)">Wednesday</div>
         <div class="pill" onclick="togglePill(this)">Thursday</div>
         <div class="pill" onclick="togglePill(this)">Friday</div>
+        <div class="pill" onclick="togglePill(this)">Motzei Shabbos</div>
       </div>
       <p class="err-msg" id="err-days">Please select at least one day.</p>
     </div>
@@ -296,6 +320,18 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
       </div>
     </div>
     <div class="field" style="margin-top:1rem">
+      <label>How many times a week do you want to learn?</label>
+      <div class="pill-group" id="freq-group">
+        <div class="pill" onclick="selectOne('freq-group',this)">1</div>
+        <div class="pill" onclick="selectOne('freq-group',this)">2</div>
+        <div class="pill" onclick="selectOne('freq-group',this)">3</div>
+        <div class="pill" onclick="selectOne('freq-group',this)">4-5</div>
+        <div class="pill" onclick="selectOne('freq-group',this)">6+</div>
+      </div>
+      <p class="hint" id="freq-hint">The days above are when you <em>could</em> learn. This is how often you actually want to.</p>
+      <p class="err-msg" id="err-freq">Please choose how often you want to learn.</p>
+    </div>
+    <div class="field" style="margin-top:1rem">
       <label>Session length</label>
       <select id="f-length">
         <option value="">Select length</option>
@@ -305,6 +341,28 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
         <option>1.5 hours</option>
         <option>2 hours</option>
       </select>
+      <p class="err-msg" id="err-length">Please choose a session length.</p>
+    </div>
+    <div class="field" style="margin-top:1rem">
+      <label>Your time zone</label>
+      <select id="f-tz">
+        <option>America/New_York</option>
+        <option>America/Chicago</option>
+        <option>America/Denver</option>
+        <option>America/Los_Angeles</option>
+        <option>Asia/Jerusalem</option>
+        <option>Europe/London</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field" style="margin-top:1rem">
+      <label>How do you want to learn?</label>
+      <div class="pill-group" id="format-group">
+        <div class="pill" onclick="selectOne('format-group',this)">Phone or video</div>
+        <div class="pill" onclick="selectOne('format-group',this)">In person</div>
+        <div class="pill" onclick="selectOne('format-group',this)">Either</div>
+      </div>
+      <input type="text" id="f-city" placeholder="City or neighborhood (only if in person)" style="margin-top:0.5rem" />
     </div>
     <div class="btn-row">
       <button class="btn-back" onclick="goBack(2)">Back</button>
@@ -326,7 +384,8 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
       <div class="pill-group" id="style-group">
         <div class="pill" onclick="selectOne('style-group',this)">Back and forth debate</div>
         <div class="pill" onclick="selectOne('style-group',this)">Smooth and collaborative</div>
-        <div class="pill" onclick="selectOne('style-group',this)">One leads, one follows</div>
+        <div class="pill" onclick="selectOne('style-group',this)">I'd like a stronger partner to lead</div>
+        <div class="pill" onclick="selectOne('style-group',this)">I'm happy to lead or teach</div>
       </div>
     </div>
     <div class="field" style="margin-top:1rem">
@@ -336,6 +395,11 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
         <div class="pill" onclick="selectOne('intensity-group',this)">Relaxed but consistent</div>
         <div class="pill" onclick="selectOne('intensity-group',this)">Flexible</div>
       </div>
+      <p class="err-msg" id="err-step3">Please answer pace, style, and intensity so we can match you well.</p>
+    </div>
+    <div class="field" style="margin-top:1rem">
+      <label>What are you hoping for? (optional)</label>
+      <input type="text" id="f-goal" placeholder="e.g. finish the masechta by Pesach, steady weekly learning" />
     </div>
     <div class="btn-row">
       <button class="btn-back" onclick="goBack(3)">Back</button>
@@ -551,15 +615,38 @@ function goNext(step) {
     var subj = document.getElementById('f-subject').value;
     if (!subj) { document.getElementById('err-subject').style.display = 'block'; return; }
     document.getElementById('err-subject').style.display = 'none';
+    if (!getOneSelected('level-group')) { document.getElementById('err-level').style.display = 'block'; return; }
+    document.getElementById('err-level').style.display = 'none';
   }
   if (step === 2) {
     var days = getSelected('days-group');
     if (!days.length) { document.getElementById('err-days').style.display = 'block'; return; }
     document.getElementById('err-days').style.display = 'none';
+    if (!getOneSelected('freq-group')) { document.getElementById('err-freq').style.display = 'block'; return; }
+    document.getElementById('err-freq').style.display = 'none';
+    if (!document.getElementById('f-length').value) { document.getElementById('err-length').style.display = 'block'; return; }
+    document.getElementById('err-length').style.display = 'none';
   }
   showStep(step + 1);
   updateDots(step + 1);
 }
+
+// Daf Yomi is a daily cycle: say so up front so expectations line up.
+document.getElementById('f-subject').addEventListener('change', function() {
+  var hint = document.getElementById('freq-hint');
+  hint.innerHTML = this.value === 'Daf Yomi'
+    ? 'Daf Yomi moves one daf every day. Learning less often means falling behind the cycle, so pick 6+ if you want to keep pace.'
+    : 'The days above are when you <em>could</em> learn. This is how often you actually want to.';
+});
+
+// Preselect the visitor's time zone when it is one of the listed ones.
+(function() {
+  try {
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    var sel = document.getElementById('f-tz');
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === tz) sel.selectedIndex = i;
+  } catch (e) {}
+})();
 
 function goBack(step) {
   showStep(step - 1);
@@ -600,6 +687,11 @@ function getOneSelected(groupId) {
 }
 
 function submitForm() {
+  if (!getOneSelected('pace-group') || !getOneSelected('style-group') || !getOneSelected('intensity-group')) {
+    document.getElementById('err-step3').style.display = 'block';
+    return;
+  }
+  document.getElementById('err-step3').style.display = 'none';
   var btn = document.getElementById('submit-btn');
   btn.textContent = 'Submitting...';
   btn.disabled = true;
@@ -615,6 +707,14 @@ function submitForm() {
     pace: getOneSelected('pace-group'),
     style: getOneSelected('style-group'),
     intensity: getOneSelected('intensity-group'),
+    level: getOneSelected('level-group'),
+    languages: getSelected('lang-group').join(', '),
+    open_to_other_subject: document.getElementById('f-open-subject').checked ? 'yes' : 'no',
+    per_week: getOneSelected('freq-group'),
+    timezone: document.getElementById('f-tz').value,
+    format: getOneSelected('format-group'),
+    city: document.getElementById('f-city').value.trim(),
+    goal: document.getElementById('f-goal').value.trim(),
     referred_by: referrerCode
   };
 
