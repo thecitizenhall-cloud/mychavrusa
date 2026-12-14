@@ -269,6 +269,37 @@ body{font-family:'DM Sans',sans-serif;background:#ffffff;color:#1a1a1a;min-heigh
       <input type="text" id="f-topic" placeholder="e.g. Bava Metzia, Hilchos Shabbos" />
     </div>
     <div class="field" style="margin-top:1rem">
+      <label>Your learning background</label>
+      <select id="f-background" onchange="toggleLearnWith()">
+        <option value="">Select your background</option>
+        <optgroup label="Yeshiva (men)">
+          <option>Mesivta (yeshiva high school)</option>
+          <option>Beis medrash / yeshiva gedola</option>
+          <option>Kollel or semicha</option>
+          <option>Baal teshuva yeshiva</option>
+        </optgroup>
+        <optgroup label="Bais Yaakov and seminary (women)">
+          <option>Bais Yaakov or girls' high school</option>
+          <option>Seminary</option>
+          <option>Post-seminary learning</option>
+          <option>Women's baal teshuva program</option>
+        </optgroup>
+        <optgroup label="Other">
+          <option>Jewish day school</option>
+          <option>Little formal learning yet</option>
+        </optgroup>
+      </select>
+      <p class="err-msg" id="err-background">Please pick your learning background.</p>
+    </div>
+    <div class="field" id="learn-with-field" style="margin-top:1rem;display:none">
+      <label>I'd like to learn with</label>
+      <div class="pill-group" id="learn-with-group">
+        <div class="pill" onclick="selectOne('learn-with-group',this)">Men</div>
+        <div class="pill" onclick="selectOne('learn-with-group',this)">Women</div>
+      </div>
+      <p class="err-msg" id="err-learn-with">Please pick who you'd like to learn with.</p>
+    </div>
+    <div class="field" style="margin-top:1rem">
       <label>Your level in this subject</label>
       <div class="pill-group" id="level-group">
         <div class="pill" onclick="selectOne('level-group',this)">Beginner</div>
@@ -615,6 +646,10 @@ function goNext(step) {
     var subj = document.getElementById('f-subject').value;
     if (!subj) { document.getElementById('err-subject').style.display = 'block'; return; }
     document.getElementById('err-subject').style.display = 'none';
+    if (!document.getElementById('f-background').value) { document.getElementById('err-background').style.display = 'block'; return; }
+    document.getElementById('err-background').style.display = 'none';
+    if (needsLearnWith() && !getOneSelected('learn-with-group')) { document.getElementById('err-learn-with').style.display = 'block'; return; }
+    document.getElementById('err-learn-with').style.display = 'none';
     if (!getOneSelected('level-group')) { document.getElementById('err-level').style.display = 'block'; return; }
     document.getElementById('err-level').style.display = 'none';
   }
@@ -647,6 +682,21 @@ document.getElementById('f-subject').addEventListener('change', function() {
     for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === tz) sel.selectedIndex = i;
   } catch (e) {}
 })();
+
+// Day school and little formal learning don't tell us men or women, so
+// only those two backgrounds ask who the person wants to learn with.
+var OPEN_BACKGROUNDS = ['Jewish day school', 'Little formal learning yet'];
+function needsLearnWith() {
+  return OPEN_BACKGROUNDS.indexOf(document.getElementById('f-background').value) !== -1;
+}
+function toggleLearnWith() {
+  var show = needsLearnWith();
+  document.getElementById('learn-with-field').style.display = show ? 'block' : 'none';
+  if (!show) {
+    document.getElementById('learn-with-group').querySelectorAll('.pill').forEach(function(p){ p.classList.remove('selected'); });
+    document.getElementById('err-learn-with').style.display = 'none';
+  }
+}
 
 function goBack(step) {
   showStep(step - 1);
@@ -708,6 +758,8 @@ function submitForm() {
     style: getOneSelected('style-group'),
     intensity: getOneSelected('intensity-group'),
     level: getOneSelected('level-group'),
+    background: document.getElementById('f-background').value,
+    learn_with: needsLearnWith() ? getOneSelected('learn-with-group') : '',
     languages: getSelected('lang-group').join(', '),
     open_to_other_subject: document.getElementById('f-open-subject').checked ? 'yes' : 'no',
     per_week: getOneSelected('freq-group'),
