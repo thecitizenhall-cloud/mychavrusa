@@ -9,9 +9,11 @@
 // Keep sign-up files OUT of this repository: it is public.
 //
 // How it works:
-//   1. Hard checks. Any failure marks the pair Weak and says why.
-//   2. A 0-100 score across schedule, frequency, length, level, pace,
-//      style and intensity, with a one-line reason for each part.
+//   1. Hard checks. Any failure marks the pair Weak and says why. This
+//      includes learning background: men's and women's backgrounds never
+//      pair with each other, and day school only pairs with day school.
+//   2. A 0-100 score across schedule, frequency, length, level, background,
+//      pace, style and intensity, with a one-line reason for each part.
 //   3. Tier: Strong (75+, no flags, both frequencies known), Possible
 //      (55-74, or Strong with a frequency unknown), Alt subject (a 70+ fit
 //      blocked only by subject), Weak.
@@ -57,6 +59,22 @@ const FREQ = { '1': 1, '2': 2, '3': 3, '4-5': 4.5, '6+': 6 };
 const LEVEL = { 'Beginner': 0, 'Can follow with some help': 1, 'Can prepare on my own': 2, 'Advanced': 3 };
 const PACE = { 'Deep and slow': 0, 'Balanced': 1, 'Fast and broad': 2 };
 const INTENSITY = { 'Flexible': 0, 'Relaxed but consistent': 1, 'Serious and focused': 2 };
+// Learning background. The track keeps men and women apart: men's
+// backgrounds only pair with men's, women's only with women's, and the
+// "open" track (day school, little formal learning) only with itself.
+// Rank is a rough learning level within the track (higher = more).
+const BACKGROUND = {
+  'Mesivta (yeshiva high school)':     { track: 'men', rank: 1 },
+  'Beis medrash / yeshiva gedola':     { track: 'men', rank: 2 },
+  'Kollel or semicha':                 { track: 'men', rank: 3 },
+  'Baal teshuva yeshiva':              { track: 'men', rank: 1 },
+  "Bais Yaakov or girls' high school": { track: 'women', rank: 1 },
+  'Seminary':                          { track: 'women', rank: 2 },
+  'Post-seminary learning':            { track: 'women', rank: 3 },
+  "Women's baal teshuva program":      { track: 'women', rank: 1 },
+  'Jewish day school':                 { track: 'open', rank: 1 },
+  'Little formal learning yet':        { track: 'open', rank: 0 },
+};
 const TZ_OFFSET = { 'America/Los_Angeles': -8, 'America/Denver': -7, 'America/Chicago': -6,
   'America/New_York': -5, 'Europe/London': 0, 'Asia/Jerusalem': 2 };
 
@@ -71,6 +89,9 @@ function normalize(s, i) {
     minutes: LENGTH_MIN[s.length] || null,
     perWeek: FREQ[s.per_week] || null,
     level: s.level in LEVEL ? LEVEL[s.level] : null,
+    background: BACKGROUND[s.background] ? s.background : '',
+    track: BACKGROUND[s.background] ? BACKGROUND[s.background].track : null,
+    bgRank: BACKGROUND[s.background] ? BACKGROUND[s.background].rank : null,
     pace: s.pace in PACE ? PACE[s.pace] : null,
     style: s.style || '',
     intensity: s.intensity in INTENSITY ? INTENSITY[s.intensity] : null,
@@ -90,6 +111,7 @@ function normalize(s, i) {
   if (p.perWeek === null) p.missing.push('how many times a week');
   if (p.minutes === null) p.missing.push('session length');
   if (p.level === null) p.missing.push('level');
+  if (p.track === null) p.missing.push('learning background (men\'s or women\'s track)');
   if (!p.times.length) p.missing.push('time of day');
   if (p.pace === null) p.missing.push('pace');
   if (!p.style) p.missing.push('style');
@@ -123,6 +145,15 @@ function score(a, b) {
   if (a.languages.length && b.languages.length && !a.languages.some(l => b.languages.includes(l))) {
     flags.push('no shared language');
   }
+  // Learning background: men with men, women with women, day school with
+  // day school. A different track always blocks the pair.
+  if (a.track && b.track && a.track !== b.track) {
+    flags.push(`different background tracks (${a.background} / ${b.background})`);
+  }
+  if (a.track === 'open' && b.track === 'open') {
+    ask.push('day school can be coed: confirm both are men or both are women');
+  }
+
   const remoteOk = f => f !== 'In person';
   if (a.format === 'In person' && b.format === 'In person' && a.city && b.city && a.city !== b.city) {
     flags.push('both want in person but name different places');
@@ -174,6 +205,13 @@ function score(a, b) {
     add(gap === 0 ? 15 : gap === 1 ? (leaderPair ? 15 : 10) : leaderPair ? 8 : 0, 15,
       gap === 0 ? 'same level' : `levels ${gap} apart`);
   }
+  if (a.track && a.track === b.track) {
+    const gap = Math.abs(a.bgRank - b.bgRank);
+    const leaderPair = styleFit(a.style, b.style)[0] === 10 && a.style !== b.style;
+    add(gap === 0 ? 10 : gap === 1 ? 7 : leaderPair ? 5 : 0, 10,
+      gap === 0 ? 'same background level' : gap === 1 ? 'backgrounds one level apart' : `backgrounds ${gap} levels apart`);
+    if (gap >= 2 && !leaderPair) flags.push(`background gap (${a.background} / ${b.background})`);
+  }
   if (a.pace !== null && b.pace !== null) {
     const gap = Math.abs(a.pace - b.pace);
     add(gap === 0 ? 10 : gap === 1 ? 5 : 0, 10, gap === 0 ? 'same pace' : gap === 2 ? 'opposite paces' : 'nearby paces');
@@ -189,6 +227,10 @@ function score(a, b) {
   let tier = flags.length ? 'Weak' : pct >= 75 ? 'Strong' : pct >= 55 ? 'Possible' : 'Weak';
   // Without both frequencies we can't call a fit strong.
   if (tier === 'Strong' && (!a.perWeek || !b.perWeek)) tier = 'Possible';
+  // Without both backgrounds we can't confirm men with men, women with
+  // women, so never call such a pair strong. Day school can be coed, so
+  // a day-school pair stays Possible until someone checks.
+  if (tier === 'Strong' && (!a.track || !b.track || a.track === 'open')) tier = 'Possible';
   // A good fit held back only by subject: worth offering a different subject.
   if (tier === 'Weak' && pct >= 70 && flags.length === 1 && flags[0].startsWith('different subjects')) tier = 'Alt subject';
   for (const p of [a, b]) for (const m of p.missing) ask.push(`${p.name}: ${m}`);

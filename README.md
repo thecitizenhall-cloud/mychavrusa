@@ -15,6 +15,10 @@ Each pair gets a tier with reasons:
 - **Strong:** 75+ out of 100, no flags, and both said how often they want to learn.
 - **Possible:** 55 to 74, or strong but missing a frequency.
 - **Alt subject:** a good fit held back only by different subjects; worth asking if either would switch.
-- **Weak:** any hard conflict, such as no shared days, a 2x frequency gap, opposite paces, someone who can't keep the daily Daf Yomi pace, or a session length gap of 2x or more.
+- **Weak:** any hard conflict, such as different learning background tracks (men's, women's or day school), no shared days, a 2x frequency gap, opposite paces, someone who can't keep the daily Daf Yomi pace, or a session length gap of 2x or more.
 
-The score weighs schedule overlap (30), how often each wants to learn (15), level (15), session length (10), pace (10), style (10) and intensity (10). Older sign-ups that predate the newer questions are scored on what they answered, and the gaps are listed as questions to ask before pairing.
+The score weighs schedule overlap (30), how often each wants to learn (15), level (15), session length (10), learning background (10), pace (10), style (10) and intensity (10).
+
+Learning background keeps men and women apart: yeshiva backgrounds only pair with yeshiva backgrounds, Bais Yaakov and seminary backgrounds only with each other, and day school or little formal learning only with each other. Day school can be coed, so those pairs never rank Strong and the matcher asks you to confirm both are men or both are women. Within a track, backgrounds two levels apart (for example mesivta and kollel) are flagged unless one wants to lead and the other wants to be led.
+
+Run the tests with `node --test tools/match.test.js`. Older sign-ups that predate the newer questions are scored on what they answered, and the gaps are listed as questions to ask before pairing.
