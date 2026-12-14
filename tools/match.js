@@ -92,6 +92,8 @@ function normalize(s, i) {
     background: BACKGROUND[s.background] ? s.background : '',
     track: BACKGROUND[s.background] ? BACKGROUND[s.background].track : null,
     bgRank: BACKGROUND[s.background] ? BACKGROUND[s.background].rank : null,
+    // Asked only for day school and little formal learning.
+    learnWith: ['Men', 'Women'].includes(s.learn_with) ? s.learn_with : '',
     pace: s.pace in PACE ? PACE[s.pace] : null,
     style: s.style || '',
     intensity: s.intensity in INTENSITY ? INTENSITY[s.intensity] : null,
@@ -150,8 +152,15 @@ function score(a, b) {
   if (a.track && b.track && a.track !== b.track) {
     flags.push(`different background tracks (${a.background} / ${b.background})`);
   }
+  // Day school is often coed, so those sign-ups say who they want to
+  // learn with. Different answers block the pair; a missing answer
+  // (older sign-ups) is a question to ask first.
   if (a.track === 'open' && b.track === 'open') {
-    ask.push('day school can be coed: confirm both are men or both are women');
+    if (a.learnWith && b.learnWith && a.learnWith !== b.learnWith) {
+      flags.push(`want to learn with different groups (${a.learnWith.toLowerCase()} / ${b.learnWith.toLowerCase()})`);
+    } else if (!a.learnWith || !b.learnWith) {
+      ask.push('day school can be coed: confirm both are men or both are women');
+    }
   }
 
   const remoteOk = f => f !== 'In person';
@@ -228,9 +237,10 @@ function score(a, b) {
   // Without both frequencies we can't call a fit strong.
   if (tier === 'Strong' && (!a.perWeek || !b.perWeek)) tier = 'Possible';
   // Without both backgrounds we can't confirm men with men, women with
-  // women, so never call such a pair strong. Day school can be coed, so
-  // a day-school pair stays Possible until someone checks.
-  if (tier === 'Strong' && (!a.track || !b.track || a.track === 'open')) tier = 'Possible';
+  // women, so never call such a pair strong. The same goes for a
+  // day-school pair where either didn't say who they want to learn with.
+  const unconfirmedOpen = a.track === 'open' && (!a.learnWith || !b.learnWith);
+  if (tier === 'Strong' && (!a.track || !b.track || unconfirmedOpen)) tier = 'Possible';
   // A good fit held back only by subject: worth offering a different subject.
   if (tier === 'Weak' && pct >= 70 && flags.length === 1 && flags[0].startsWith('different subjects')) tier = 'Alt subject';
   for (const p of [a, b]) for (const m of p.missing) ask.push(`${p.name}: ${m}`);

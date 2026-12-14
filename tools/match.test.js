@@ -31,14 +31,32 @@ test("men's and women's backgrounds never pair", () => {
   assert.ok(trackFlag(r));
 });
 
-test('day school pairs only with day school, and asks to confirm men or women', () => {
-  const ds1 = person('Yonah', 'Jewish day school'), ds2 = person('Tamar', 'Jewish day school');
-  const r = pair(ds1, ds2);
-  assert.notStrictEqual(r.tier, 'Weak');
-  assert.notStrictEqual(r.tier, 'Strong', 'day school can be coed, so never Strong');
-  assert.ok(r.ask.some(q => q.includes('day school can be coed')));
+test('day school pairs only with day school', () => {
+  const ds1 = person('Yonah', 'Jewish day school', { learn_with: 'Men' });
+  const ds2 = person('Tamar', 'Jewish day school', { learn_with: 'Women' });
   assert.ok(trackFlag(pair(ds1, person('Gad', 'Mesivta (yeshiva high school)'))));
   assert.ok(trackFlag(pair(ds2, person('Miriam', 'Seminary'))));
+});
+
+test('day school pairs who want to learn with the same group can be Strong', () => {
+  const r = pair(person('Yonah', 'Jewish day school', { learn_with: 'Men' }),
+                 person('Eli', 'Jewish day school', { learn_with: 'Men' }));
+  assert.strictEqual(r.tier, 'Strong');
+  assert.ok(!r.ask.some(q => q.includes('day school can be coed')));
+});
+
+test('day school pairs who want to learn with different groups never pair', () => {
+  const r = pair(person('Yonah', 'Jewish day school', { learn_with: 'Men' }),
+                 person('Tamar', 'Little formal learning yet', { learn_with: 'Women' }));
+  assert.strictEqual(r.tier, 'Weak');
+  assert.ok(r.flags.some(f => f.startsWith('want to learn with different groups')));
+});
+
+test('day school pairs missing the men/women answer are asked about and never Strong', () => {
+  const r = pair(person('Yonah', 'Jewish day school'), person('Eli', 'Jewish day school', { learn_with: 'Men' }));
+  assert.notStrictEqual(r.tier, 'Weak');
+  assert.notStrictEqual(r.tier, 'Strong');
+  assert.ok(r.ask.some(q => q.includes('day school can be coed')));
 });
 
 test('one background level apart still fits, with fewer points', () => {
